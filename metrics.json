@@ -1,0 +1,117 @@
+{
+  "selected": "Random Forest",
+  "dataset": {
+    "source": "synthetic (rule-generated, seed 42)",
+    "rows": 6000,
+    "duplicates_removed": 0,
+    "approval_rate": 0.604,
+    "split": "70/15/15 stratified",
+    "train_rows": 4200,
+    "val_rows": 900,
+    "test_rows": 900
+  },
+  "models": {
+    "Logistic Regression": {
+      "val": {
+        "accuracy": 0.83,
+        "precision": 0.89,
+        "recall": 0.82,
+        "f1": 0.854,
+        "confusion_matrix": [
+          [
+            301,
+            55
+          ],
+          [
+            98,
+            446
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.834,
+        "precision": 0.883,
+        "recall": 0.836,
+        "f1": 0.859,
+        "confusion_matrix": [
+          [
+            297,
+            60
+          ],
+          [
+            89,
+            454
+          ]
+        ]
+      }
+    },
+    "Decision Tree": {
+      "val": {
+        "accuracy": 0.848,
+        "precision": 0.888,
+        "recall": 0.857,
+        "f1": 0.872,
+        "confusion_matrix": [
+          [
+            297,
+            59
+          ],
+          [
+            78,
+            466
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.836,
+        "precision": 0.876,
+        "recall": 0.847,
+        "f1": 0.861,
+        "confusion_matrix": [
+          [
+            292,
+            65
+          ],
+          [
+            83,
+            460
+          ]
+        ]
+      }
+    },
+    "Random Forest": {
+      "val": {
+        "accuracy": 0.881,
+        "precision": 0.929,
+        "recall": 0.869,
+        "f1": 0.898,
+        "confusion_matrix": [
+          [
+            320,
+            36
+          ],
+          [
+            71,
+            473
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.868,
+        "precision": 0.914,
+        "recall": 0.862,
+        "f1": 0.887,
+        "confusion_matrix": [
+          [
+            313,
+            44
+          ],
+          [
+            75,
+            468
+          ]
+        ]
+      }
+    }
+  }
+}

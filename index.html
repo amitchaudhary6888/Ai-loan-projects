@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoanAI – AI-Based Loan Approval Prediction</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#0b1f3a;--mut:#5b6b82;--line:#dfe7f2;--pri:#1d4ed8;--cy:#0891b2;--ok:#15803d;--okbg:#dcfce7;--bad:#b91c1c;--badbg:#fee2e2;--side:#0b1f3a}
+@media(prefers-color-scheme:dark){:root{--bg:#09131f;--card:#0f2036;--ink:#e6edf7;--mut:#9db0c9;--line:#1d3555;--pri:#5b94ff;--cy:#22d3ee;--ok:#4ade80;--okbg:#0f3a24;--bad:#fca5a5;--badbg:#4a1a1a;--side:#050d18}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+h1{font-size:1.7rem;margin:.2em 0 .4em}h2{font-size:1.1rem;margin:1.4em 0 .6em}a{color:var(--pri)}.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(11,31,58,.06)}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.side{background:var(--side);padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side a{color:#c7d6ee;text-decoration:none;padding:10px 12px;border-radius:10px;white-space:nowrap}.side a.on,.side a:hover{background:#17335c;color:#fff}
+.logo{font-weight:700;font-size:1.15rem;color:var(--cy);margin-bottom:14px}
+main{padding:28px;max-width:1000px;width:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:16px 0}.stats b{display:block;font-size:1.8rem}
+.btn{display:inline-block;background:var(--pri);color:#fff;border:0;border-radius:10px;padding:11px 20px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.alt{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+label{display:block;font-weight:500;margin:0 0 12px}
+input,select{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus,.btn:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400}.chk input{width:auto;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 16px}
+.pill{padding:3px 12px;border-radius:99px;font-weight:600;font-size:.85rem}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}.scroll{overflow-x:auto}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;max-width:1050px;margin:0 auto;padding:60px 24px}.hero h1{font-size:2.4rem;line-height:1.15}
+.bar{height:8px;border-radius:6px;background:var(--line);position:relative;margin:6px 0 14px}.bar i{position:absolute;top:0;bottom:0;left:0;border-radius:6px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#toast{position:fixed;bottom:20px;right:20px;padding:12px 18px;border-radius:10px;color:#fff;display:none;max-width:90vw}
+@media(max-width:760px){.app,.hero{grid-template-columns:1fr}.side{height:auto;position:static;flex-direction:row;overflow-x:auto}.logo{display:none}main{padding:16px}.hero h1{font-size:1.8rem}}
+@media print{.side,.noprint{display:none!important}.app{display:block}}
+</style></head><body><div id="root"></div><div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
+let token=localStorage.getItem("tok"),me=null;
+
+function toast(m,err){const t=$("#toast");t.textContent=m;t.style.background=err?"#b91c1c":"#15803d";t.style.display="block";setTimeout(()=>t.style.display="none",4500)}
+async function api(path,opt={}){
+  const r=await fetch("/api"+path,{...opt,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:opt.body&&JSON.stringify(opt.body)});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&token)logout(true);
+  if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:Array.isArray(j.detail)?j.detail.map(e=>e.loc.slice(-1)+": "+e.msg).join("; "):"Request failed");
+  return j;
+}
+async function logout(quiet){try{if(!quiet)await api("/logout",{method:"POST"})}catch{}token=null;me=null;localStorage.removeItem("tok");authView()}
+
+function authView(mode="in"){
+  const up=mode==="up";
+  $("#root").innerHTML=`<section class=hero><div><div class=logo>◆ LoanAI</div><h1>Smart Loan Decisions Powered by Artificial Intelligence</h1>
+  <p>Evaluate financial information, analyse credit profiles and receive intelligent preliminary loan approval predictions.</p>
+  <p class=mut>Academic prototype trained on synthetic data. Results are estimates, not lending decisions.</p></div>
+  <form class=card id=af><h2 style="margin-top:0">${up?"Create account":"Sign in"}</h2>
+  ${up?`<label>Full name<input name=name required minlength=2 autocomplete=name></label><label>Mobile number<input name=phone required pattern="[0-9]{10}" title="10-digit mobile number" inputmode=numeric></label>`:""}
+  <label>Email<input name=email type=email required autocomplete=email></label>
+  <label>Password<input name=password type=password required minlength=8 id=pw autocomplete="${up?"new-password":"current-password"}"></label>
+  <label class=chk><input type=checkbox onchange="$('#pw').type=this.checked?'text':'password'"> Show password</label>
+  ${up?`<label class=chk><input type=checkbox required> I accept the terms and conditions</label>`:""}
+  <button class=btn>${up?"Create account":"Sign in"}</button>
+  <p class=mut><a href="#" id=sw>${up?"Have an account? Sign in":"New here? Create an account"}</a></p></form></section>`;
+  $("#sw").onclick=e=>{e.preventDefault();authView(up?"in":"up")};
+  $("#af").onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));
+    try{
+      if(up){await api("/register",{method:"POST",body:b});toast("Account created. Please sign in.");return authView("in")}
+      token=(await api("/login",{method:"POST",body:b})).token;localStorage.setItem("tok",token);me=null;location.hash="#/dashboard";render();
+    }catch(err){toast(err.message,true)}};
+}
+
+const badge=l=>`<span class="pill ${l?"ok":"bad"}">${l?"Likely Approved":"Likely Not Approved"}</span>`;
+const table=r=>r.length?`<div class=scroll><table><tr><th>Reference<th>Date<th>Amount<th>Prediction</tr>${r.map(a=>`<tr><td><a href="#/app/${esc(a.ref)}">${esc(a.ref)}</a><td>${esc(a.created.slice(0,10))}<td>${inr(a.loan_amount)}<td>${badge(a.label)}</tr>`).join("")}</table></div>`:`<p class=mut>No applications yet. <a href="#/apply">Start your first one.</a></p>`;
+const layout=(inner,active)=>`<div class=app><nav class=side><div class=logo>◆ LoanAI</div>${[["dashboard","Dashboard"],["apply","New application"],["apps","My applications"],["model","Model performance"]].map(([k,t])=>`<a href="#/${k}" class="${k===active?"on":""}">${t}</a>`).join("")}<a href="#" onclick="logout();return false">Sign out</a></nav><main>${inner}</main></div>`;
+
+async function dash(){const d=await api("/dashboard");
+  return `<h1>Welcome, ${esc(me.name)}</h1><div class=stats>${[["Applications",d.total],["Likely approved",d.approved],["Likely not approved",d.rejected],["Latest CIBIL (self-reported)",d.latest_cibil??"—"]].map(([k,v])=>`<div class=card><span class=mut>${k}</span><b>${esc(v)}</b></div>`).join("")}</div><p><a class=btn href="#/apply">Apply for a loan</a></p><h2>Recent applications</h2><div class=card>${table(d.recent)}</div>`}
+
+const num=(n,t,min,max,step=1)=>`<label>${t}<input name=${n} type=number min=${min} max=${max} step=${step} required></label>`;
+const sel=(n,t,o)=>`<label>${t}<select name=${n}>${o.map(x=>`<option>${x}</option>`).join("")}</select></label>`;
+async function applyView(){return `<h1>New loan application</h1><p class=mut>Values are self-reported and not verified. Only these fields reach the model; loan purpose is stored as profile information only.</p>
+<form id=af class=card><div class=grid>${num("annual_income","Annual income (₹)",1,1e9)}${num("loan_amount","Requested loan amount (₹)",1,1e9)}${num("loan_term_months","Loan term (months)",6,360)}${num("cibil_score","CIBIL score (300–900)",300,900)}${num("monthly_emi","Existing monthly EMI (₹)",0,1e7)}${num("employment_years","Employment length (years)",0,60,"any")}${num("credit_utilization","Credit utilisation (%)",0,100,"any")}${num("num_existing_loans","Existing loans",0,30)}${num("previous_defaults","Previous defaults",0,20)}${sel("home_ownership","Home ownership",["Rent","Own","Mortgage"])}${sel("employment_type","Employment type",["Salaried","Self-employed"])}${sel("loan_purpose","Loan purpose",["Personal","Home","Education","Business","Vehicle"])}</div><button class=btn>Get prediction</button></form>`}
+function bindApply(){$("#af").onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));
+  for(const k in b)if(b[k]!==""&&!isNaN(b[k]))b[k]=Number(b[k]);
+  b.credit_utilization/=100;
+  try{location.hash="#/app/"+(await api("/applications",{method:"POST",body:b})).ref}catch(err){toast(err.message,true)}}}
+
+async function appsView(){return `<h1>My applications</h1><input id=q placeholder="Search by reference ID" aria-label="Search by reference ID" style="max-width:340px;margin-bottom:14px"><div id=tbl class=card>${table(await api("/applications"))}</div>`}
+function bindSearch(){$("#q").oninput=async e=>{$("#tbl").innerHTML=table(await api("/applications?q="+encodeURIComponent(e.target.value)))}}
+
+async function detail(ref){const a=await api("/applications/"+encodeURIComponent(ref)),i=a.inputs;
+  return `<h1>Prediction result</h1><div class=card><div class=top>${badge(a.label)}<span class=mut>${esc(a.ref)} · ${esc(a.created.replace("T"," ").slice(0,16))} UTC</span></div>
+  <p>Applicant <b>${esc(me.name)}</b> · Requested <b>${inr(i.loan_amount)}</b> · CIBIL (self-reported) <b>${esc(i.cibil_score)}</b></p>
+  <p>Model score: <b>${(a.score*100).toFixed(0)}%</b> <span class=mut>— raw model output, not a calibrated probability.</span></p></div>
+  <h2>Factors influencing this prediction</h2><div class=card><p class=mut style="margin-top:0">Each input is swapped for the typical training value and the change in model score is measured (occlusion method).</p>
+  ${a.factors.map(f=>`<div>${esc(f.label)}: <b>${esc(f.value)}</b> <span class=mut>${f.effect>=0?"raises":"lowers"} the score by ${Math.abs(f.effect*100).toFixed(1)} points</span><div class=bar><i style="width:${Math.min(100,Math.abs(f.effect)*200)}%;background:${f.effect>=0?"#16a34a":"#dc2626"}"></i></div></div>`).join("")}</div>
+  <h2>Application summary</h2><div class=card><div class=scroll><table>${Object.entries(i).map(([k,v])=>`<tr><td>${esc(k.replace(/_/g," "))}<td>${esc(v)}</tr>`).join("")}</table></div></div>
+  <p class=mut>This result is an AI-generated preliminary estimate based on the available dataset and machine learning model. It does not guarantee actual loan approval or rejection. Final lending decisions must be made by authorized financial institutions.</p>
+  <p class=noprint><a class=btn href="#/dashboard">Back to dashboard</a> <a class="btn alt" href="#/apply">Apply again</a> <button class="btn alt" onclick="print()">Print / save as PDF</button></p>`}
+
+async function modelView(){const m=await api("/model"),d=m.dataset,cm=m.models[m.selected].test.confusion_matrix;
+  return `<h1>Model performance</h1><p class=mut>Data: ${esc(d.source)} · ${d.rows} rows (${d.duplicates_removed} duplicates removed) · approval rate ${(d.approval_rate*100).toFixed(1)}% · split ${esc(d.split)} (${d.train_rows}/${d.val_rows}/${d.test_rows}). The selected model is the one with the best validation F1.</p>
+  <div class=card><div class=scroll><table><tr><th>Model<th>Validation F1<th>Test accuracy<th>Test precision<th>Test recall<th>Test F1</tr>${Object.entries(m.models).map(([n,v])=>`<tr><td>${esc(n)}${n===m.selected?" (selected)":""}<td>${v.val.f1}<td>${v.test.accuracy}<td>${v.test.precision}<td>${v.test.recall}<td>${v.test.f1}</tr>`).join("")}</table></div></div>
+  <h2>Confusion matrix: ${esc(m.selected)}, test set</h2><div class=card><table style="max-width:420px"><tr><th><th>Predicted not approved<th>Predicted approved</tr><tr><td>Actually not approved<td>${cm[0][0]}<td>${cm[0][1]}</tr><tr><td>Actually approved<td>${cm[1][0]}<td>${cm[1][1]}</tr></table></div>`}
+
+const routes={dashboard:dash,apply:applyView,apps:appsView,model:modelView};
+async function render(){
+  if(!token)return authView();
+  const [,page,arg]=(location.hash||"#/dashboard").split("/");
+  try{
+    if(!me)me=await api("/me");
+    const html=page==="app"?await detail(arg):await (routes[page]||dash)();
+    $("#root").innerHTML=layout(html,page==="app"?"apps":routes[page]?page:"dashboard");
+    if(page==="apply")bindApply();if(page==="apps")bindSearch();
+  }catch(e){toast(e.message,true)}
+}
+addEventListener("hashchange",render);render();
+</script></body></html>
